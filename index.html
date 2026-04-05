@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Leo Fitness - Wiki Edition</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: #c9d1d9; padding: 10px; margin: 0; padding-bottom: 80px; }
+        .header { text-align: center; padding: 10px; background: #161b22; border-radius: 12px; margin-bottom: 10px; border: 1px solid #30363d; border-bottom: 3px solid #238636; }
+        .nav-buttons { display: flex; gap: 5px; margin-bottom: 10px; }
+        .nav-btn { flex: 1; padding: 10px; border: 1px solid #30363d; border-radius: 8px; background: #21262d; color: white; font-weight: bold; font-size: 0.75rem; }
+        .nav-btn.active { background: #238636; border-color: #2ea043; box-shadow: 0 0 10px rgba(46, 160, 67, 0.4); }
+        
+        .timer-box { background: #161b22; padding: 12px; border-radius: 12px; text-align: center; margin-bottom: 15px; position: sticky; top: 5px; z-index: 100; border: 1px solid #30363d; }
+        #timer { font-size: 3rem; font-weight: bold; color: #58a6ff; margin: 2px 0; font-family: monospace; }
+        .descanso-btn { background: #da3633; color: white; border: none; padding: 12px; border-radius: 20px; font-weight: bold; width: 100%; font-size: 0.9rem; }
+        
+        .card { background: #161b22; border-radius: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid #30363d; }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+        .card h3 { margin: 0; font-size: 1rem; color: #f0f6fc; flex: 1; }
+        
+        /* Contenedor optimizado para GIFs */
+        .img-container { width: 90px; height: 90px; background: #fff; border-radius: 8px; overflow: hidden; flex-shrink: 0; border: 2px solid #30363d; }
+        .img-container img { width: 100%; height: 100%; object-fit: contain; }
+        
+        .instruccion { font-size: 0.7rem; color: #8b949e; margin: 5px 0 10px 0; display: block; line-height: 1.3; }
+        .series-container { display: flex; flex-wrap: wrap; gap: 8px; }
+        .serie-item { display: flex; flex-direction: column; align-items: center; }
+        .serie-label { font-size: 0.65rem; color: #58a6ff; margin-bottom: 3px; font-weight: bold; }
+        
+        input { background: #0d1117; border: 1px solid #30363d; color: white; padding: 10px 2px; border-radius: 6px; width: 50px; text-align: center; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+<div class="header"><h1 style="margin:0; font-size: 1rem;">LEO WORKOUT - WIKI MUSCLE</h1></div>
+
+<div class="timer-box">
+    <div id="timer">01:30</div>
+    <button id="main-timer-btn" class="descanso-btn" onclick="iniciarDescansoGlobal()">⏱️ TERMINAR SERIE</button>
+</div>
+
+<div class="nav-buttons">
+    <button class="nav-btn active" onclick="loadDay(1, this)">EMPUJE</button>
+    <button class="nav-btn" onclick="loadDay(2, this)">PULL</button>
+    <button class="nav-btn" onclick="loadDay(3, this)">PIERNA</button>
+</div>
+
+<div id="exercise-list"></div>
+
+<script>
+let currentRestTime = 90;
+
+// Aquí puedes cambiar las URLs por las de WikiMuscle que más te gusten
+const rutinas = {
+    1: [
+        { n: "Press Banca", s: 4, r: "6-8", t: 90, d: "Hombros atrás y pies quietos", img: "https://musclewiki.com/media/uploads/male-barbell-bench-press-front.gif" },
+        { n: "Press Militar", s: 3, r: "10", t: 90, d: "Empuje recto hacia arriba", img: "https://musclewiki.com/media/uploads/male-dumbbell-shoulder-press-front.gif" },
+        { n: "Aperturas Polea", s: 3, r: "12-15", t: 60, d: "Cruza manos al frente", img: "https://musclewiki.com/media/uploads/male-cable-chest-fly-front.gif" },
+        { n: "Press Francés", s: 3, r: "10", t: 60, d: "Codos fijos mirando al techo", img: "https://musclewiki.com/media/uploads/male-barbell-skull-crusher-front.gif" },
+        { n: "Laterales", s: 3, r: "15", t: 60, d: "Sube hasta nivel de hombros", img: "https://musclewiki.com/media/uploads/male-dumbbell-lateral-raise-front.gif" }
+    ],
+    2: [
+        { n: "Dominadas / Jalón", s: 4, r: "8-10", t: 90, d: "Tira con la espalda, no solo brazos", img: "https://musclewiki.com/media/uploads/male-bodyweight-pullup-front.gif" },
+        { n: "Remo con Barra", s: 4, r: "8", t: 90, d: "Espalda casi horizontal", img: "https://musclewiki.com/media/uploads/male-barbell-row-side.gif" },
+        { n: "Remo Gironda", s: 3, r: "12", t: 90, d: "Espalda recta, saca pecho al tirar", img: "https://musclewiki.com/media/uploads/male-cable-row-side.gif" },
+        { n: "Facepull", s: 3, r: "15", t: 60, d: "Lleva la cuerda hacia tu frente", img: "https://musclewiki.com/media/uploads/male-cable-face-pull-front.gif" },
+        { n: "Curl Bíceps", s: 3, r: "10-12", t: 60, d: "Codos pegados a las costillas", img: "https://musclewiki.com/media/uploads/male-barbell-curl-front.gif" }
+    ],
+    3: [
+        { n: "Sentadilla (Barra)", s: 4, r: "6-8", t: 120, d: "Baja hasta romper el paralelo", img: "https://musclewiki.com/media/uploads/male-barbell-squat-front.gif" },
+        { n: "Peso Muerto Rumano", s: 4, r: "10", t: 90, d: "Siente el tirón tras la rodilla", img: "https://musclewiki.com/media/uploads/male-barbell-romanian-deadlift-side.gif" },
+        { n: "Prensa de Piernas", s: 3, r: "12-15", t: 90, d: "Empuja con toda la planta", img: "https://musclewiki.com/media/uploads/male-machine-leg-press-front.gif" },
+        { n: "Extensiones", s: 3, r: "15", t: 60, d: "Estira piernas al máximo", img: "https://musclewiki.com/media/uploads/male-machine-leg-extension-front.gif" },
+        { n: "Elevación Talones", s: 4, r: "15", t: 60, d: "Baja el talón todo lo que puedas", img: "https://musclewiki.com/media/uploads/male-dumbbell-calf-raise-front.gif" }
+    ]
+};
+
+function loadDay(day, btn) {
+    if(btn) {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+    
+    const list = document.getElementById('exercise-list');
+    list.innerHTML = '';
+    
+    rutinas[day].forEach((ex, exIdx) => {
+        let seriesHtml = '';
+        for(let s = 1; s <= ex.s; s++) {
+            const val = localStorage.getItem(`leo_wiki_d${day}_e${exIdx}_s${s}`) || "";
+            seriesHtml += `
+                <div class="serie-item">
+                    <span class="serie-label">S${s}</span>
+                    <input type="number" inputmode="decimal" placeholder="kg" value="${val}" 
+                           onfocus="setNextRest(${ex.t})"
+                           oninput="saveData(${day}, ${exIdx}, ${s}, this.value)">
+                </div>`;
+        }
+
+        list.innerHTML += `
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3>${ex.n} <small style="color:#58a6ff">(${ex.s}x${ex.r})</small></h3>
+                        <span class="instruccion">${ex.d}</span>
+                    </div>
+                    <div class="img-container">
+                        <img src="${ex.img}" alt="Ejemplo" onerror="this.src='https://via.placeholder.com/90?text=Muscle';">
+                    </div>
+                </div>
+                <div class="series-container">${seriesHtml}</div>
+            </div>
+        `;
+    });
+}
+
+function setNextRest(time) {
+    currentRestTime = time;
+    document.getElementById('timer').innerText = formatTime(time);
+}
+
+function saveData(day, exIdx, serie, val) {
+    localStorage.setItem(`leo_wiki_d${day}_e${exIdx}_s${serie}`, val);
+}
+
+let timerInterval;
+function iniciarDescansoGlobal() {
+    clearInterval(timerInterval);
+    let time = currentRestTime;
+    const display = document.getElementById('timer');
+    const btn = document.getElementById('main-timer-btn');
+    btn.disabled = true;
+    btn.style.opacity = "0.5";
+
+    timerInterval = setInterval(() => {
+        display.innerText = formatTime(time);
+        if (--time < 0) {
+            clearInterval(timerInterval);
+            display.innerText = "¡VAMOS!";
+            btn.disabled = false;
+            btn.style.opacity = "1";
+            if ("vibrate" in navigator) navigator.vibrate([300, 100, 300]);
+        }
+    }, 1000);
+}
+
+function formatTime(seconds) {
+    let mins = Math.floor(seconds / 60);
+    let secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+loadDay(1);
+</script>
+</body>
+</html>
